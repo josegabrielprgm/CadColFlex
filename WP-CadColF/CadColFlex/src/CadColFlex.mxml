@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Application xmlns:fx="http://ns.adobe.com/mxml/2009"
+			   xmlns:s="library://ns.adobe.com/flex/spark"
+			   xmlns:mx="library://ns.adobe.com/flex/mx"
+			   width="100%" height="100%" creationPolicy="all">
+	
+	<fx:Script>
+		<![CDATA[
+			import mx.controls.Alert;
+			import mx.managers.PopUpManager;
+			
+			private var alert :Alert;	
+			private var popup:PopUpManager;	
+		
+			// abre colecionador
+			protected function btnColecionador_clickHandler(event:MouseEvent):void
+			{
+				area.unloadModule();
+				area.url = "modulo/colecionador/ColecionadorLst.swf";
+				area.loadModule();
+			}
+			
+			// abre menu principal
+			protected function btnMenuPrincipal_clickHandler(event:MouseEvent):void
+			{
+				area.unloadModule();
+				area.url = "modulo/home/Home.swf";
+				area.loadModule();
+			}
+			
+			// abre carro
+			protected function btnCarro_clickHandler(event:MouseEvent):void
+			{
+				area.unloadModule();
+				area.url = "modulo/carro/CarroLst.swf";
+				area.loadModule();
+			}
+		]]>
+	</fx:Script>
+	
+	<!-- menu -->
+	<s:BorderContainer left="10" top="10" bottom="10" width="190">
+		<s:Button id="btnCarro" left="10" right="10" height="40" label="Carro"
+				  click="btnCarro_clickHandler(event)" fontSize="20" fontWeight="bold"
+				  verticalCenter="10"/>
+		
+		<s:Button id="btnColecionador" left="10" right="10" height="40" label="Colecionador"
+				  click="btnColecionador_clickHandler(event)" fontSize="20" fontWeight="bold"
+				  verticalCenter="-40"/>
+		
+		<s:Button id="btnMenuPrincipal" left="9" right="11" height="40" label="Menu Principal"
+				  click="btnMenuPrincipal_clickHandler(event)" fontSize="20" fontWeight="bold"
+				  verticalCenter="-90"/>
+	</s:BorderContainer>
+	
+	<!-- área dos módulos -->
+	<s:BorderContainer left="208" right="10" top="10" bottom="10" borderColor="#000000"
+					   color="#000000">
+		<s:ModuleLoader id="area" left="10" right="10" top="10" bottom="10" url="modulo/home/Home.swf">
+		</s:ModuleLoader>
+	</s:BorderContainer>
+	
+</s:Application>

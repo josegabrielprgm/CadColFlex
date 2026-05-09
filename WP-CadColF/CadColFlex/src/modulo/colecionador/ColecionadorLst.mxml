@@ -1,0 +1,192 @@
+<?xml version="1.0" encoding="utf-8"?>
+<s:Module xmlns:fx="http://ns.adobe.com/mxml/2009"
+		  xmlns:s="library://ns.adobe.com/flex/spark"
+		  xmlns:mx="library://ns.adobe.com/flex/mx"
+		  xmlns:services="services.*"
+		  width="100%" height="100%"
+		  creationComplete="dtColecionador_creationCompleteHandler(event)">
+	
+	<fx:Script>
+		<![CDATA[
+			import mx.collections.ArrayCollection;
+			import mx.controls.Alert;
+			import mx.events.FlexEvent;
+			import mx.managers.PopUpManager;
+			import mx.rpc.events.ResultEvent;
+			
+			[Bindable]
+			private var lista:ArrayCollection = new ArrayCollection();
+			
+			// listar
+			public function listar():void {
+				listarServiceResult.token = colecionadorService.listarService();
+			}
+			
+			protected function dtColecionador_creationCompleteHandler(event:FlexEvent):void {
+				listar();
+			}
+			
+			protected function listarServiceResult_resultHandler(event:ResultEvent):void {
+				lista = event.result as ArrayCollection;
+				txtRegistros.text = lista.length.toString();
+			}
+			
+			// pesquisar nome
+			protected function txtPesquisa_changeHandler(event:Event):void {
+				if(txtColecionador.text == ""){
+					listar();
+					return;
+				}
+				
+				pesquisarServiceResult.token =
+					colecionadorService.pesquisarService("", txtColecionador.text);
+			}
+			
+			// pesquisar cpf
+			protected function txtCpf_enterHandler(event:Event):void {
+				txtCpf.text = txtCpf.text.replace(/[.\-]/g, "");
+				
+				if(txtCpf.text == ""){
+					Alert.show("Digite o CPF!");
+					return;
+				}
+				
+				if(txtColecionador.text != ""){
+					Alert.show("Preencha apenas o CPF!");
+					return;
+				}
+				
+				pesquisarServiceResult.token =
+					colecionadorService.pesquisarService(txtCpf.text, "");
+			}
+			
+			protected function pesquisarServiceResult_resultHandler(event:ResultEvent):void {
+				var volta:ArrayCollection = event.result as ArrayCollection;
+				
+				if(volta == null){
+					Alert.show("Colecionador não encontrado!");
+				} else {
+					lista = volta;
+					txtRegistros.text = lista.length.toString();
+				}
+			}
+			
+			// limpar
+			protected function btnLimpar_clickHandler(event:MouseEvent):void {
+				txtColecionador.text = "";
+				txtCpf.text = "";
+				listar();
+			}
+			
+			// editar
+			protected function dtColecionador_doubleClickHandler(event:MouseEvent):void {
+				if(dtColecionador.selectedItem == null){
+					Alert.show("Selecione um registro!");
+					return;
+				}
+				
+				var popup:ColecionadorFrm = new ColecionadorFrm();
+				
+				PopUpManager.addPopUp(popup, this, true);
+				PopUpManager.centerPopUp(popup);
+				
+				popup.controleBotoes(false);
+				popup.controleCampos(false);
+				popup.add = false;
+				
+				popup.txtCpf.text = dtColecionador.selectedItem.cpf;
+				popup.txtNome.text = dtColecionador.selectedItem.nome;
+				popup.txtIdade.text = dtColecionador.selectedItem.idade;
+				popup.txtTelefone.text = dtColecionador.selectedItem.telefone;
+				
+				popup.addEventListener(Event.REMOVED_FROM_STAGE, function(e:Event):void {
+					listar();
+				});
+			}
+			
+			// novo
+			protected function btnAdicionar_clickHandler(event:MouseEvent):void {
+				var popup:ColecionadorFrm = new ColecionadorFrm();
+				
+				PopUpManager.addPopUp(popup, this, true);
+				PopUpManager.centerPopUp(popup);
+				
+				popup.controleBotoes(true);
+				popup.controleCampos(true);
+				popup.add = true;
+				
+				popup.addEventListener(Event.REMOVED_FROM_STAGE, function(e:Event):void {
+					listar();
+				});
+			}
+		]]>
+	</fx:Script>
+	
+	<fx:Declarations>
+		<s:CallResponder id="listarServiceResult"
+						 result="listarServiceResult_resultHandler(event)"/>
+		
+		<s:CallResponder id="pesquisarServiceResult"
+						 result="pesquisarServiceResult_resultHandler(event)"/>
+		
+		<services:ColecionadorService id="colecionadorService"
+									  fault="Alert.show(event.fault.faultString + '\n' + event.fault.faultDetail)"
+									  showBusyCursor="true"/>
+	</fx:Declarations>
+	
+	<s:Group width="100%" height="100%">
+		
+		<!-- tabela -->
+		<s:DataGrid id="dtColecionador"
+					left="10" right="10" top="170" bottom="36"
+					dataProvider="{lista}"
+					doubleClick="dtColecionador_doubleClickHandler(event)"
+					doubleClickEnabled="true">
+			
+			<s:columns>
+				<s:ArrayList>
+					<s:GridColumn width="300" dataField="cpf" headerText="CPF"/>
+					<s:GridColumn dataField="nome" headerText="Nome"/>
+					<s:GridColumn width="100" dataField="idade" headerText="Idade"/>
+					<s:GridColumn width="200" dataField="telefone" headerText="Telefone"/>
+				</s:ArrayList>
+			</s:columns>
+		</s:DataGrid>
+		
+		<!-- filtros -->
+		<s:BorderContainer left="10" right="10" height="122">
+			
+			<s:Button id="btnLimpar"
+					  right="10" bottom="10"
+					  label="Limpar"
+					  click="btnLimpar_clickHandler(event)"/>
+			
+			<s:Label left="10" top="10" text="CPF"/>
+			<s:TextInput id="txtCpf"
+						 left="10" top="30" width="180"
+						 enter="txtCpf_enterHandler(event)"
+						 restrict="0-9\.\-"/>
+			
+			<s:Label left="204" top="10" text="Nome"/>
+			<s:TextInput id="txtColecionador"
+						 left="204" top="30" width="180"
+						 change="txtPesquisa_changeHandler(event)"/>
+		</s:BorderContainer>
+		
+		<!-- total -->
+		<s:Label left="5" bottom="10" text="Total Registros encontrados:"/>
+		
+		<s:TextInput id="txtRegistros"
+					 left="167" bottom="6"
+					 width="52"
+					 editable="false"/>
+		
+		<!-- botão adicionar -->
+		<s:Button id="btnAdicionar"
+				  right="10" top="140"
+				  width="40" height="25"
+				  label="+"
+				  click="btnAdicionar_clickHandler(event)"/>
+	</s:Group>
+	
+</s:Module>

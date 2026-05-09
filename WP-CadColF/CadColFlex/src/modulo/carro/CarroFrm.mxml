@@ -1,0 +1,298 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<s:TitleWindow xmlns:fx="http://ns.adobe.com/mxml/2009"
+			   xmlns:s="library://ns.adobe.com/flex/spark"
+			   xmlns:mx="library://ns.adobe.com/flex/mx"
+			   xmlns:services="services.*"
+			   width="440" height="400"
+			   close="fechar()"
+			   horizontalCenter="0"
+			   title="Carro"
+			   verticalCenter="0">
+	
+	<fx:Script>
+		<![CDATA[
+			import mx.collections.ArrayCollection;
+			import mx.controls.Alert;
+			import mx.managers.PopUpManager;
+			import mx.rpc.events.ResultEvent;
+			
+			import valueObjects.Carro;
+			
+			[Bindable]
+			public var lista :ArrayCollection;
+			
+			public var ad :Boolean = false;
+			
+			private function validaCampos():Boolean
+			{
+				if (DDlCpf.selectedItem == null)
+				{
+					Alert.show("CPF nulo");
+					return false;
+				}
+				
+				if (txtApelido.text == "") 
+				{ 
+					Alert.show("Digite o apelido!"); 
+					return false; 
+				}
+				
+				if (txtAnoFab.text == "")
+				{ 
+					Alert.show("Digite o ano!");
+					return false; 
+				}
+				
+				if (int(txtAnoFab.text) < 1900 || int(txtAnoFab.text) > 2026)
+				{
+					Alert.show("Ano inválido!");
+					return false; 
+				}
+				
+				if (txtPlaca.text == "")
+				{ 
+					Alert.show("Digite a placa!");
+					return false;
+				}
+				
+				return true;
+			}
+			
+			public function limpaCampos():void
+			{
+				DDlCpf.selectedIndex = -1;
+				txtApelido.text = "";
+				txtAnoFab.text = "";
+				txtPlaca.text = "";
+			}
+			
+			public function controleCampos(ativo:Boolean):void
+			{
+				DDlCpf.enabled = ativo;
+				txtApelido.editable = ativo;
+				txtAnoFab.editable = ativo;
+				txtPlaca.editable = ativo;
+			}
+			
+			public function controleBotoes(ativo:Boolean):void
+			{
+				btnNovo.enabled = !ativo;
+				btnAlterar.enabled = !ativo;
+				
+				btnSalvar.enabled = ativo;
+				btnCancelar.enabled = ativo;
+				
+				btnApagar.enabled = !ativo;
+			}
+			
+			protected function btnNovo_clickHandler(event:MouseEvent):void
+			{
+				ad = true;
+				limpaCampos();
+				controleCampos(true);
+				controleBotoes(true);
+			}
+			
+			protected function btnAlterar_clickHandler(event:MouseEvent):void
+			{
+				ad = false;
+				controleCampos(true);
+				controleBotoes(true);
+				DDlCpf.enabled = false;
+			}
+			
+			protected function btnSalvar_clickHandler(event:MouseEvent):void
+			{
+				if (validaCampos())
+				{
+					var carro:Carro = new Carro();
+					
+					if (!ad)
+					{
+						carro.id = int(txtId.text);
+					}
+					
+					carro.cpf = DDlCpf.selectedItem.cpf;
+					carro.apelido = txtApelido.text;
+					carro.anoFab = int(txtAnoFab.text);
+					carro.placa = txtPlaca.text;
+					
+					if (ad)
+					{
+						adicionarServiceResult.token = carroService.adicionarService(carro);
+					}
+					else
+					{
+						alterarServiceResult.token = carroService.alterarService(carro);
+					}
+				}
+			}
+			
+			protected function btnCancelar_clickHandler(event:MouseEvent):void
+			{
+				if (ad)
+				{
+					fechar();
+				}
+				else
+				{
+					controleCampos(false);
+					controleBotoes(false);
+					buscarServiceResult.token = carroService.buscarService(int(txtId.text));
+				}
+			}
+			
+			protected function btnApagar_clickHandler(event:MouseEvent):void
+			{
+				apagarServiceResult.token = carroService.apagarService(int(txtId.text));
+			}
+			
+			protected function btnFechar_clickHandler(event:MouseEvent):void
+			{
+				fechar();
+			}
+			
+			protected function fechar():void
+			{
+				PopUpManager.removePopUp(this);
+			}
+			
+			protected function adicionarServiceResult_resultHandler(event:ResultEvent):void
+			{
+				var retorno:Carro = event.result as Carro;
+				
+				if (retorno == null)
+				{
+					Alert.show("Erro ao salvar!");
+				}
+				else
+				{
+					Alert.show("Carro salvo!");
+					fechar();
+				}
+			}
+			
+			protected function alterarServiceResult_resultHandler(event:ResultEvent):void
+			{
+				Alert.show("Carro alterado!");
+				fechar();
+			}
+			
+			protected function apagarServiceResult_resultHandler(event:ResultEvent):void
+			{
+				Alert.show("Carro apagado!");
+				fechar();
+			}
+			
+			protected function buscarServiceResult_resultHandler(event:ResultEvent):void
+			{
+				var volta:Carro = event.result as Carro;
+				
+				txtApelido.text = volta.apelido;
+				txtAnoFab.text = String(volta.anoFab);
+				txtPlaca.text = volta.placa;
+			}
+		]]>
+	</fx:Script>
+	
+	<fx:Declarations>
+		<s:CallResponder id="adicionarServiceResult"
+						 result="adicionarServiceResult_resultHandler(event)"/>
+		
+		<s:CallResponder id="apagarServiceResult"
+						 result="apagarServiceResult_resultHandler(event)"/>
+		
+		<s:CallResponder id="alterarServiceResult"
+						 result="alterarServiceResult_resultHandler(event)"/>
+		
+		<s:CallResponder id="buscarServiceResult"
+						 result="buscarServiceResult_resultHandler(event)"/>
+		
+		<services:CarroService id="carroService"
+							   fault="Alert.show(event.fault.faultString)"
+							   showBusyCursor="true"/>
+	</fx:Declarations>
+	
+	<s:BorderContainer right="10" top="10" bottom="10" width="130">
+		
+		<s:Button id="btnNovo"
+				  top="21"
+				  width="115"
+				  label="Novo"
+				  click="btnNovo_clickHandler(event)"
+				  horizontalCenter="0"/>
+		
+		<s:Button id="btnAlterar"
+				  top="50"
+				  width="115"
+				  label="Alterar"
+				  click="btnAlterar_clickHandler(event)"
+				  horizontalCenter="0"/>
+		
+		<s:Button id="btnSalvar"
+				  width="115"
+				  label="Salvar"
+				  click="btnSalvar_clickHandler(event)"
+				  horizontalCenter="0"
+				  verticalCenter="-50"/>
+		
+		<s:Button id="btnCancelar"
+				  y="141"
+				  width="115"
+				  label="Cancelar"
+				  click="btnCancelar_clickHandler(event)"
+				  horizontalCenter="0"/>
+		
+		<s:Button id="btnApagar"
+				  bottom="130"
+				  width="115"
+				  label="Apagar"
+				  click="btnApagar_clickHandler(event)"
+				  color="#FF0000"
+				  horizontalCenter="0"/>
+		
+		<s:Button id="btnFechar"
+				  y="289"
+				  width="115"
+				  label="Fechar"
+				  click="btnFechar_clickHandler(event)"
+				  horizontalCenter="0"/>
+	</s:BorderContainer>
+	
+	<s:BorderContainer left="10" top="10" bottom="10" width="277">
+		
+		<s:Label left="10" top="10" text="CPF"/>
+		
+		<s:DropDownList id="DDlCpf"
+						x="10"
+						y="30"
+						width="255"
+						dataProvider="{lista}"
+						labelField="cpf"/>
+		
+		<s:Label left="10" top="60" text="Apelido"/>
+		<s:TextInput id="txtApelido"
+					 left="10"
+					 top="80"
+					 width="258"
+					 restrict="a-zA-ZÀ-ÿ "/>
+		
+		<s:Label left="10" top="110" text="Ano"/>
+		<s:TextInput id="txtAnoFab"
+					 left="10"
+					 top="130"
+					 width="258"
+					 restrict="0-9"/>
+		
+		<s:Label left="10" top="160" text="Placa"/>
+		<s:TextInput id="txtPlaca"
+					 left="10"
+					 top="180"
+					 width="258"/>
+		
+		<s:TextInput id="txtId" visible="false"/>
+		
+	</s:BorderContainer>
+	
+</s:TitleWindow>
